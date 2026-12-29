@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from collectors.base import compute_log_hash
 from collectors.live_base import CollectorBatch, LiveCollector
 from collectors.manager import load_demo_data
@@ -161,10 +163,11 @@ def test_origins_stay_strictly_separated(tmp_path: Path) -> None:
     assert counts["manual_import"] == 0
 
 
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Windows Event Log live collection requires Windows.",
+)
 def test_windows_live_collector_real_channels_smoke(tmp_path: Path) -> None:
-    if sys.platform != "win32":
-        return
-
     db = SIEMDatabase(tmp_path / "real_win_live.db")
     collector = WindowsEventLogLiveCollector(
         channels=("Application", "System"),
