@@ -5,7 +5,7 @@ headless = false
 enableCORS = true
 corsAllowedOrigins = ["http://127.0.0.1:8501", "http://localhost:8501"]
 enableXsrfProtection = true
-maxUploadSize = 20
+maxUploadSize = 10
 
 [browser]
 gatherUsageStats = false
