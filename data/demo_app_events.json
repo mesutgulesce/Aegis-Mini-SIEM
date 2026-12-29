@@ -1,0 +1,112 @@
+[
+  {
+    "timestamp": "2026-12-26T09:02:00Z",
+    "source_type": "json",
+    "event_type": "successful_login",
+    "username": "sarah",
+    "ip_address": "10.0.50.12",
+    "hostname": "vpn-gw-01",
+    "status": "success",
+    "message": "VPN session established for sarah."
+  },
+  {
+    "timestamp": "2026-12-26T10:05:00Z",
+    "source_type": "json",
+    "event_type": "successful_login",
+    "username": "tom",
+    "ip_address": "10.0.50.18",
+    "hostname": "vpn-gw-01",
+    "status": "success",
+    "message": "VPN session established for tom."
+  },
+  {
+    "timestamp": "2026-12-26T13:55:00Z",
+    "source_type": "json",
+    "event_type": "successful_login",
+    "username": "linda",
+    "ip_address": "10.0.50.25",
+    "hostname": "vpn-gw-01",
+    "status": "success",
+    "message": "VPN session established for linda."
+  },
+  {
+    "timestamp": "2026-12-26T14:30:00Z",
+    "source_type": "json",
+    "event_type": "successful_login",
+    "username": "sarah",
+    "ip_address": "10.0.50.12",
+    "hostname": "vpn-gw-01",
+    "status": "success",
+    "message": "VPN session established for sarah."
+  },
+  {
+    "timestamp": "2026-12-26T03:12:45Z",
+    "source_type": "json",
+    "event_type": "successful_login",
+    "username": "ops_lead",
+    "ip_address": "198.51.100.14",
+    "hostname": "vpn-gw-01",
+    "status": "success",
+    "message": "Remote VPN login outside normal business hours."
+  },
+  {
+    "timestamp": "2026-12-26T14:00:00Z",
+    "source_type": "json",
+    "event_type": "failed_login",
+    "username": "mark",
+    "ip_address": "203.0.113.120",
+    "hostname": "portal-01",
+    "status": "failure",
+    "message": "Web portal authentication failed for mark."
+  },
+  {
+    "timestamp": "2026-12-26T14:00:50Z",
+    "source_type": "json",
+    "event_type": "failed_login",
+    "username": "nina",
+    "ip_address": "203.0.113.120",
+    "hostname": "portal-01",
+    "status": "failure",
+    "message": "Web portal authentication failed for nina."
+  },
+  {
+    "timestamp": "2026-12-26T14:01:40Z",
+    "source_type": "json",
+    "event_type": "failed_login",
+    "username": "omar",
+    "ip_address": "203.0.113.120",
+    "hostname": "portal-01",
+    "status": "failure",
+    "message": "Web portal authentication failed for omar."
+  },
+  {
+    "timestamp": "2026-12-26T14:02:30Z",
+    "source_type": "json",
+    "event_type": "failed_login",
+    "username": "paula",
+    "ip_address": "203.0.113.120",
+    "hostname": "portal-01",
+    "status": "failure",
+    "message": "Web portal authentication failed for paula."
+  },
+  {
+    "timestamp": "2026-12-26T14:03:20Z",
+    "source_type": "json",
+    "event_type": "failed_login",
+    "username": "quinn",
+    "ip_address": "203.0.113.120",
+    "hostname": "portal-01",
+    "status": "failure",
+    "message": "Web portal authentication failed for quinn."
+  },
+  {
+    "timestamp": "2026-12-26T15:45:18Z",
+    "source_type": "json",
+    "event_type": "failed_login",
+    "username": "api_client",
+    "ip_address": "192.0.2.44",
+    "hostname": "api-gw-01",
+    "status": "failure",
+    "message": "Invalid credentials submitted with token=demo_secret_token_do_not_store."
+  }
+]

@@ -1,0 +1,19 @@
+TimeCreated,EventID,Task Category,TargetUserName,IpAddress,Computer,LevelDisplayName,Message
+2026-12-26 08:55:12,4624,Logon,jdoe,10.0.20.11,WIN-WS01.corp.local,Information,An account was successfully logged on. Account Name: jdoe
+2026-12-26 09:10:12,4624,Logon,msmith,10.0.20.15,WIN-WS01.corp.local,Information,An account was successfully logged on. Account Name: msmith
+2026-12-26 10:42:12,4624,Logon,hr_manager,10.0.20.30,WIN-WS01.corp.local,Information,An account was successfully logged on. Account Name: hr_manager
+2026-12-26 14:15:12,4624,Logon,jdoe,10.0.20.11,WIN-WS01.corp.local,Information,An account was successfully logged on. Account Name: jdoe
+2026-12-26 11:20:00,4625,Logon,administrator,203.0.113.88,DC-01.corp.local,Audit Failure,An account failed to log on. Bad user name or password.
+2026-12-26 11:20:25,4625,Logon,administrator,203.0.113.88,DC-01.corp.local,Audit Failure,An account failed to log on. Bad user name or password.
+2026-12-26 11:20:50,4625,Logon,administrator,203.0.113.88,DC-01.corp.local,Audit Failure,An account failed to log on. Bad user name or password.
+2026-12-26 11:21:15,4625,Logon,administrator,203.0.113.88,DC-01.corp.local,Audit Failure,An account failed to log on. Bad user name or password.
+2026-12-26 11:21:40,4625,Logon,administrator,203.0.113.88,DC-01.corp.local,Audit Failure,An account failed to log on. Bad user name or password.
+2026-12-26 11:22:05,4625,Logon,administrator,203.0.113.88,DC-01.corp.local,Audit Failure,An account failed to log on. Bad user name or password.
+2026-12-26 11:23:00,4740,User Account Management,administrator,203.0.113.88,DC-01.corp.local,Warning,A user account was locked out.
+2026-12-26 15:00:00,4625,Logon,svc_report,198.51.100.55,FILE-01.corp.local,Audit Failure,An account failed to log on.
+2026-12-26 15:00:35,4625,Logon,svc_report,198.51.100.55,FILE-01.corp.local,Audit Failure,An account failed to log on.
+2026-12-26 15:01:10,4625,Logon,svc_report,198.51.100.55,FILE-01.corp.local,Audit Failure,An account failed to log on.
+2026-12-26 15:03:00,4624,Logon,svc_report,198.51.100.55,FILE-01.corp.local,Information,An account was successfully logged on after repeated failures.
+2026-12-26 17:10:00,4720,User Account Management,backup_temp,10.0.20.99,DC-01.corp.local,Warning,A user account was created.
+2026-12-26 17:12:30,4732,Security Group Management,backup_temp,10.0.20.99,DC-01.corp.local,Warning,A member was added to a security-enabled local group (Administrators).
+2026-12-26 17:25:45,1102,Log clear,backup_temp,10.0.20.99,DC-01.corp.local,Critical,The audit log was cleared.

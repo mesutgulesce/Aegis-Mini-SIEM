@@ -1,0 +1,20 @@
+[server]
+address = "127.0.0.1"
+port = 8501
+headless = false
+enableCORS = true
+corsAllowedOrigins = ["http://127.0.0.1:8501", "http://localhost:8501"]
+enableXsrfProtection = true
+maxUploadSize = 20
+
+[browser]
+gatherUsageStats = false
+serverAddress = "127.0.0.1"
+
+[theme]
+base = "dark"
+primaryColor = "#8B2635"
+backgroundColor = "#12151B"
+secondaryBackgroundColor = "#181C24"
+textColor = "#E6E9EF"
+font = "sans serif"

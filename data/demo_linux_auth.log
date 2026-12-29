@@ -1,0 +1,29 @@
+Dec 26 09:12:10 web-01 sshd[2100]: Accepted publickey for alice from 10.0.10.21 port 51234 ssh2
+Dec 26 09:45:10 web-01 sshd[2100]: Accepted publickey for bob from 10.0.10.34 port 51234 ssh2
+Dec 26 10:18:10 db-01 sshd[2100]: Accepted publickey for charlie from 10.0.10.42 port 51234 ssh2
+Dec 26 11:05:10 app-01 sshd[2100]: Accepted publickey for diana from 10.0.10.19 port 51234 ssh2
+Dec 26 13:22:10 app-01 sshd[2100]: Accepted publickey for alice from 10.0.10.21 port 51234 ssh2
+Dec 26 14:40:10 web-01 sshd[2100]: Accepted publickey for evan from 10.0.10.55 port 51234 ssh2
+Dec 26 15:11:10 db-01 sshd[2100]: Accepted publickey for bob from 10.0.10.34 port 51234 ssh2
+Dec 26 10:30:05 web-01 sudo: alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+Dec 26 02:34:11 db-01 sshd[1120]: Accepted password for admin from 192.0.2.99 port 49812 ssh2
+Dec 26 12:10:00 web-01 sshd[3100]: Failed password for root from 203.0.113.45 port 40100 ssh2
+Dec 26 12:10:15 web-01 sshd[3101]: Failed password for root from 203.0.113.45 port 40101 ssh2
+Dec 26 12:10:30 web-01 sshd[3102]: Failed password for root from 203.0.113.45 port 40102 ssh2
+Dec 26 12:10:45 web-01 sshd[3103]: Failed password for root from 203.0.113.45 port 40103 ssh2
+Dec 26 12:11:00 web-01 sshd[3104]: Failed password for root from 203.0.113.45 port 40104 ssh2
+Dec 26 12:11:15 web-01 sshd[3105]: Failed password for root from 203.0.113.45 port 40105 ssh2
+Dec 26 12:11:30 web-01 sshd[3106]: Failed password for root from 203.0.113.45 port 40106 ssh2
+Dec 26 12:11:45 web-01 sshd[3107]: Failed password for root from 203.0.113.45 port 40107 ssh2
+Dec 26 13:40:00 app-01 sshd[4200]: Failed password for alice from 198.51.100.22 port 52100 ssh2
+Dec 26 13:41:00 app-01 sshd[4201]: Failed password for bob from 198.51.100.22 port 52101 ssh2
+Dec 26 13:42:00 app-01 sshd[4202]: Failed password for charlie from 198.51.100.22 port 52102 ssh2
+Dec 26 13:43:00 app-01 sshd[4203]: Failed password for david from 198.51.100.22 port 52103 ssh2
+Dec 26 13:44:00 app-01 sshd[4204]: Failed password for emma from 198.51.100.22 port 52104 ssh2
+Dec 26 13:45:00 app-01 sshd[4205]: Failed password for finance from 198.51.100.22 port 52105 ssh2
+Dec 26 16:05:00 app-01 sshd[5300]: Failed password for deploy from 192.0.2.77 port 44000 ssh2
+Dec 26 16:05:40 app-01 sshd[5301]: Failed password for deploy from 192.0.2.77 port 44001 ssh2
+Dec 26 16:06:20 app-01 sshd[5302]: Failed password for deploy from 192.0.2.77 port 44002 ssh2
+Dec 26 16:07:00 app-01 sshd[5303]: Failed password for deploy from 192.0.2.77 port 44003 ssh2
+Dec 26 16:09:00 app-01 sshd[5310]: Accepted password for deploy from 192.0.2.77 port 44010 ssh2
+Dec 26 16:14:22 app-01 useradd[5400]: new user: name=temp_support, UID=1015, GID=1015, home=/home/temp_support, shell=/bin/bash

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local database & runtime artifacts
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/runtime/
+exports/
+*.evtx
+windows_security_export.*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
