@@ -1,83 +1,107 @@
 # Aegis Mini SIEM
 
-Yerel bilgisayarda çalışan, tamamen ücretsiz ve açık kaynak kütüphanelerle geliştirilmiş, açıklanabilir kural tabanlı **Mini SIEM (Security Information and Event Management)** ve **SOC Dashboard** uygulaması.
+A local, rule-based **Security Information and Event Management (SIEM)** and **SOC dashboard** application built with Python, Streamlit, SQLite, Pandas, and Plotly.
 
-> **Güvenlik Notu:** Bu proje yalnızca savunma amaçlı analiz, eğitim ve portföy gösterimi içindir. Hiçbir saldırı, tarama veya izinsiz erişim özelliği içermez. Varsayılan olarak yalnızca `127.0.0.1` (localhost) üzerinde çalışır.
+Aegis Mini SIEM ingests authentication and security logs from multiple formats, monitors local Windows Event Log channels in real time, normalizes events into a unified UTC schema, evaluates configurable detection rules, and supports basic incident triage and reporting. It runs entirely offline on `127.0.0.1` with no paid APIs or external cloud dependencies.
 
----
-
-## Özellikler
-
-- **Log Collector (`collectors/`)**
-  - CSV (genel ve Windows Security Event Log dışa aktarımı) desteği
-  - JSON / JSONL (genel ve Windows Event Log dışa aktarımı) desteği
-  - Linux `auth.log` / syslog formatı (`sshd`, `sudo`, `pam`, `useradd`)
-  - Standart veri modeline (`NormalizedLog`) dönüştürme ve **SQLite**'ta saklama
-  - SHA-256 `log_hash` ile tekrarlı log içe aktarmayı (duplicate) engelleme
-  - Satır numarası ve hata nedeni içeren detaylı içe aktarma raporu
-  - Tek tıkla **Demo Data** yükleme
-
-- **Açıklanabilir Tehdit Tespit Motoru (`detection/`)**
-  - **RULE-001 — Brute Force:** Aynı IP'den belirli sürede (varsayılan 5 dk) `>= 5` başarısız giriş
-  - **RULE-002 — Password Spraying:** Aynı IP'den belirli sürede (varsayılan 15 dk) `>= 4` farklı kullanıcı hesabına başarısız giriş
-  - **RULE-003 — Suspicious Login After Failures:** Başarısız girişlerin ardından aynı IP'den başarılı oturum açma
-  - **RULE-004 — Off-Hours Login:** Mesai saatleri dışında (varsayılan 22:00–06:00 UTC) başarılı oturum açma
-  - **RULE-005 — Unusual / Privileged Activity:** Yüksek riskli güvenlik olayları (`4720`, `4726`, `4732`, `4740`, `1102`) ve ayrıcalıklı hesaplara (`root`, `admin`, `administrator`, vb.) yönelik tekrarlı başarısız girişler
-  - Tüm eşik değerleri **Threat Detection** ekranından düzenlenir ve SQLite `settings` tablosunda saklanır.
-  - Her uyarı benzersiz ID (`ALT-...`), olay türü, IP, zaman, önem derecesi (`Critical`, `High`, `Medium`, `Low`), açıklama ve ilgili ham log kayıtları ile kaydedilir.
-
-- **SOC Dashboard (`dashboard/`)**
-  - Karanlık temalı modern güvenlik operasyon merkezi arayüzü
-  - Sol navigasyon: `Overview`, `Real-Time Monitoring`, `Log Explorer`, `Threat Detection`, `Incidents`, `Reports`, `Settings`
-  - KPI kartları, zamana göre olay grafiği, önem derecesi dağılımı, en aktif IP adresleri ve son uyarı akışı (Plotly)
-
-- **Incident Management**
-  - Uyarıları arama ve filtreleme
-  - Durum yönetimi: `Open` → `Investigating` → `Resolved`
-  - Analist notları ekleme ve tam denetim geçmişi (`incident_history`)
-  - İlgili ham log kanıtlarını görüntüleme
-
-- **Reporting (`reports/`)**
-  - Tarih aralığına göre filtreli raporlama
-  - Profesyonel **PDF** güvenlik raporu (`fpdf2`)
-  - Formül enjeksiyonuna karşı korumalı **CSV** uyarı ve log dışa aktarımı
+> **Disclaimer:** This project is built strictly for defensive security analysis, education, and portfolio demonstration. It does not include offensive tooling, scanning, or unauthorized access capabilities.
 
 ---
 
-## Proje Mimarisi
+## Key Features
+
+### Multi-Source Log Ingestion (`collectors/`)
+- **CSV & Windows Event Log CSV exports** — supports generic headers and exported Windows Security Event Log columns (`TimeCreated`, `EventID`, `Id`, `ProviderName`, `TargetUserName`, `IpAddress`, `MachineName`, `LevelDisplayName`, `Message`).
+- **JSON & JSONL** — supports JSON arrays, single objects, wrapper keys (`events`, `logs`, `records`, `data`, `items`), JSON Lines, and PowerShell 5.1 `ConvertTo-Json` `/Date(...)/` timestamps.
+- **Linux `auth.log` / syslog** — parses RFC 3164 and ISO-8601 (with timezone offsets) entries for `sshd`, `sudo`, `pam`, and `useradd`.
+- **Canonical normalization** — converts all events to the `NormalizedLog` model with UTC ISO-8601 timestamps and parses multi-line Windows Security `Message` bodies for target account names and source network addresses.
+- **Deduplication & error reporting** — generates a deterministic SHA-256 `log_hash` per event (enforced by a SQLite `UNIQUE` constraint) and reports malformed lines with line numbers and reasons without crashing.
+- **One-click demo dataset** — loads three bundled synthetic log files using RFC 5737 documentation IP ranges (`192.0.2.x`, `198.51.100.x`, `203.0.113.x`).
+
+### Real-Time Windows Event Log Monitoring (`core/realtime.py`, `collectors/windows_live_collector.py`)
+- Monitors local **`Security`**, **`System`**, and **`Application`** channels using read-only PowerShell `Get-WinEvent -FilterXml` queries (no extra Python packages such as `pywin32` required).
+- **Noise filtering on `Security`** — uses an XPath `EventID` filter (`4624`, `4625`, `4634`, `4647`, `4648`, `4672`, `4720`, `4722`, `4725`, `4726`, `4732`, `4740`, `1102`) to skip high-volume background OS noise such as `4798` and `5379`.
+- **Incremental checkpointing** — persists per-channel `EventRecordID` checkpoints in SQLite (`collector_checkpoints`) so the collector fetches only new events and resumes where it left off after a restart.
+- **Non-blocking background worker** — runs a daemon thread with configurable polling interval (`5–60` seconds, default `7` seconds). Dashboard telemetry refreshes via Streamlit fragments without freezing the UI.
+- **Extensible collector interface** — `collectors/live_base.py` defines an abstract `LiveCollector` contract so additional live sources (e.g., Linux Syslog, `auth.log` tailer) can be added without modifying the detection engine.
+- **Permission handling** — `Application` and `System` channels work under a standard user account; the `Security` channel requires an Administrator PowerShell session. When unprivileged, the app reports `Requires Admin` without crashing.
+
+### Explainable Rule-Based Threat Detection (`detection/`)
+All rules evaluate normalized UTC logs with full SQLite historical context so multi-event attacks spanning polling cycles are detected accurately. Thresholds are configurable from the UI and persisted in SQLite (`settings`).
+
+| Rule ID | Name | Default Trigger | Default Severity |
+| --- | --- | --- | --- |
+| `RULE-001` | Brute Force Detection | `>= 5` failed logins from the same IP within `5` minutes | `High` |
+| `RULE-002` | Password Spraying Detection | `>= 4` distinct usernames failed from the same IP within `15` minutes | `High` |
+| `RULE-003` | Suspicious Login After Failures | `>= 3` failed logins followed by a successful login for the same IP and username within `15` minutes | `Critical` |
+| `RULE-004` | Off-Hours Login Detection | Successful login between `22:00` and `06:00` UTC | `Medium` |
+| `RULE-005` | Unusual / Privileged Activity | High-risk Event IDs (`4720`, `4726`, `4732`, `4740`, `1102`) or `>= 3` failed logins against privileged accounts within `30` minutes | `Critical` / `High` |
+
+Alerts include a unique ID (`ALT-YYYYMMDD-XXXXXXXX`), UTC-normalized deduplication fingerprint, severity (`Critical`, `High`, `Medium`, `Low`), status, explanation, and linked evidence logs (`alert_logs`). For local/lock-screen Windows `4625` events where `Source Network Address` is `-`, the collector normalizes the IP to `127.0.0.1` so `RULE-001` can correlate repeated local failures.
+
+### SOC Dashboard (`dashboard/`)
+Dark matte anthracite interface with burgundy accent (`#8B2635`) and seven navigation views:
+- **Overview** — KPI metrics, events-over-time chart, severity distribution, top active IP addresses, and recent security alerts.
+- **Real-Time Monitoring** — start/stop/single-poll controls, channel status and `RecordId` checkpoints, collector latency, origin counts, live events, and recent alerts.
+- **Log Explorer** — file upload, demo data loader, filtering by `Origin`, `Source Type`, `Status`, `Event Type`, free-text search, raw event inspector, and import history.
+- **Threat Detection** — rule threshold configuration, manual engine execution, and rule-based alert breakdown.
+- **Incidents** — alert search/filtering, workflow status transitions (`Open` -> `Investigating` -> `Resolved`), analyst notes, audit history (`incident_history`), and linked evidence records.
+- **Reports** — date-range scoped summary, PDF report generation (`fpdf2`), and formula-safe CSV exports.
+- **Settings** — database size and counts, demo data refresh, rule reset, and confirmed local database clear.
+
+---
+
+## Log Origin Separation
+
+Every stored record is tagged with one of three origins so live, uploaded, and synthetic data never mix silently:
+
+- **`windows_live`** (`Windows Live`) — events collected by the background Windows Event Log collector.
+- **`manual_import`** (`Manual Import`) — files uploaded by the user through **Log Explorer**.
+- **`demo`** (`Synthetic Demo`) — bundled synthetic datasets loaded via **Load Demo Data**.
+
+---
+
+## Project Structure
 
 ```text
-Mını SIEM/
-├── app.py                        # Streamlit giriş noktası ve navigasyon
-├── requirements.txt              # Python bağımlılıkları
+Aegis-Mini-SIEM/
+├── app.py                        # Streamlit entry point and sidebar navigation
+├── requirements.txt              # Python dependencies
 ├── .gitignore
 ├── .streamlit/
-│   └── config.toml               # Localhost bağlama ve koyu SOC teması
+│   └── config.toml               # Localhost binding, XSRF/CORS, matte dark theme
 ├── core/
-│   ├── config.py                 # Yollar, sabitler ve varsayılan kural eşikleri
-│   ├── models.py                 # NormalizedLog, DetectionAlert, ImportResult modelleri
-│   ├── realtime.py               # Arka plan canlı izleme yöneticisi (RealtimeMonitor)
-│   └── security.py               # XSS escape, CSV injection koruması, redaksiyon, yükleme doğrulama
+│   ├── __init__.py
+│   ├── config.py                 # Paths, vocabularies, default rules, Security Event IDs
+│   ├── models.py                 # NormalizedLog, DetectionAlert, ImportResult models
+│   ├── realtime.py               # Thread-safe background monitor (RealtimeMonitor)
+│   └── security.py               # XSS escaping, CSV injection safety, redaction, upload checks
 ├── database/
-│   └── db.py                     # Parametreli SQLite katmanı ve CRUD işlemleri
+│   ├── __init__.py
+│   └── db.py                     # Thread-safe parameterized SQLite layer and migrations
 ├── collectors/
-│   ├── base.py                   # Zaman damgası normalizasyonu, hash ve Windows Event eşlemesi
-│   ├── live_base.py              # Genişletilebilir LiveCollector soyut arayüzü
-│   ├── windows_live_collector.py # Windows Security / System / Application canlı collector
-│   ├── csv_collector.py          # Genel ve Windows Event Log CSV ayrıştırıcısı
-│   ├── json_collector.py         # JSON / JSONL ayrıştırıcısı
-│   ├── linux_auth_collector.py   # Linux auth.log / syslog ayrıştırıcısı
-│   └── manager.py                # Dosya doğrulama, yönlendirme ve Demo Data yükleyici
+│   ├── __init__.py
+│   ├── base.py                   # UTC timestamp normalization, hashing, Windows parsing
+│   ├── live_base.py              # Abstract LiveCollector interface
+│   ├── windows_live_collector.py # Read-only Windows Security/System/Application collector
+│   ├── csv_collector.py          # Generic and Windows Event Log CSV parser
+│   ├── json_collector.py         # JSON, JSONL, and Windows JSON export parser
+│   ├── linux_auth_collector.py   # Linux auth.log / syslog parser
+│   └── manager.py                # Upload validation, routing, and demo data loader
 ├── detection/
-│   ├── rules.py                  # 5 açıklanabilir, yapılandırılabilir tespit kuralı
-│   └── engine.py                 # Kural motoru orkestratörü
+│   ├── __init__.py
+│   ├── rules.py                  # Five explainable, UTC-aware detection rules
+│   └── engine.py                 # Rule evaluation and persistence orchestrator
 ├── reports/
-│   ├── csv_report.py             # Güvenli CSV rapor üreticisi
-│   └── pdf_report.py             # PDF rapor üreticisi (fpdf2)
+│   ├── __init__.py
+│   ├── csv_report.py             # Formula-safe CSV export generator
+│   └── pdf_report.py             # Executive and analyst PDF report generator
 ├── dashboard/
-│   ├── styles.py                 # Karanlık SOC CSS teması
-│   ├── components.py             # Güvenli HTML bileşenleri ve Plotly yardımcıları
+│   ├── __init__.py
+│   ├── styles.py                 # Matte dark SOC CSS theme
+│   ├── components.py             # Safe HTML rendering helpers and Plotly styling
 │   └── views/
+│       ├── __init__.py
 │       ├── overview.py
 │       ├── realtime.py
 │       ├── log_explorer.py
@@ -86,11 +110,12 @@ Mını SIEM/
 │       ├── reports.py
 │       └── settings.py
 ├── data/
-│   ├── generate_demo_data.py     # Sentetik log üretici (RFC 5737 test IP'leri)
+│   ├── generate_demo_data.py     # Deterministic synthetic log generator
 │   ├── demo_linux_auth.log
 │   ├── demo_windows_events.csv
 │   └── demo_app_events.json
 └── tests/
+    ├── __init__.py
     ├── test_security.py
     ├── test_collectors.py
     ├── test_detection.py
@@ -102,11 +127,9 @@ Mını SIEM/
 
 ---
 
-## Kurulum ve Çalıştırma (Windows)
+## Setup and Usage (Windows PowerShell)
 
-### 1. Sanal Ortam Oluşturma ve Bağımlılıkları Yükleme
-
-Proje klasöründe PowerShell açıp şu komutları çalıştırın:
+### 1. Create a Virtual Environment and Install Dependencies
 
 ```powershell
 python -m venv .venv
@@ -114,35 +137,41 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 2. Uygulamayı Başlatma
+If PowerShell Execution Policy blocks `Activate.ps1`, you can install and run using the direct `.venv\Scripts\` executables:
+
+```powershell
+.\.venv\Scripts\pip.exe install -r requirements.txt
+```
+
+### 2. Launch the Application
 
 ```powershell
 streamlit run app.py
 ```
 
-PowerShell script çalıştırma izni (Execution Policy) nedeniyle sanal ortamı aktifleştiremezseniz doğrudan `.exe` yolunu kullanabilirsiniz:
+Or without activating the virtual environment:
 
 ```powershell
 .\.venv\Scripts\streamlit.exe run app.py
 ```
 
-Tarayıcınızda otomatik olarak `http://127.0.0.1:8501` açılır.
+The app binds to `http://127.0.0.1:8501`.
 
-> **İlk Kullanım:** `Overview` veya `Log Explorer` ekranındaki **Load Demo Data** butonuna tıklayarak sentetik test senaryolarını tek tıkla yükleyebilir ve tüm tehdit tespit kurallarının ürettiği uyarıları inceleyebilirsiniz.
+> **Tip:** To monitor the Windows **`Security`** channel live, open PowerShell **as Administrator** before launching Streamlit. Standard PowerShell is sufficient for `Application`, `System`, manual imports, and demo data.
 
-### 3. Sentetik Test Verilerini Yeniden Üretmek (İsteğe Bağlı)
+### 3. Regenerate Synthetic Demo Data (Optional)
 
 ```powershell
-python data/generate_demo_data.py
+.\.venv\Scripts\python.exe data/generate_demo_data.py
 ```
 
-### 4. Birim Testlerini Çalıştırma
+### 4. Run the Test Suite
 
 ```powershell
 pytest -v
 ```
 
-Alternatif olarak sanal ortam aktifleştirmeden:
+Or directly:
 
 ```powershell
 .\.venv\Scripts\pytest.exe -v
@@ -150,54 +179,43 @@ Alternatif olarak sanal ortam aktifleştirmeden:
 
 ---
 
-## Gerçek Zamanlı İzleme (Real-Time Monitoring)
+## Exporting Real Windows Security Event Logs (Optional)
 
-Aegis Mini SIEM, mevcut mimariyi ve 5 tespit kuralını koruyarak **yerel Windows Event Log kanallarını** arka planda salt okunur olarak izler:
-
-- **Desteklenen kanallar:** `Security`, `System`, `Application`.
-- **Modüler yapı:** `collectors/live_base.py` içindeki `LiveCollector` arayüzü sayesinde ileride Linux Syslog, `auth.log` tailer veya uygulama log izleyicileri tespit motorunu değiştirmeden eklenebilir.
-- **Yalnızca yeni olaylar ve devamlılık:** Windows `EventRecordID` değerleri SQLite `collector_checkpoints` tablosunda saklanır. Uygulama kapatılıp açıldığında kaldığı yerden devam eder; SHA-256 `log_hash` ile mükerrer kayıt engellenir.
-- **Donmayan arka plan mimarisi:** `core/realtime.py` içindeki `RealtimeMonitor` daemon thread üzerinde kontrollü polling (varsayılan 7 sn, ayarlanabilir 5–60 sn) yapar. `SIEMDatabase` thread-safe `RLock` ve `WAL`/`busy_timeout` ile eşzamanlı erişimi güvenle yönetir.
-- **Veri kaynakları ayrımı:**
-  - `Windows Live` (`windows_live`): Gerçek zamanlı collector ile toplanan canlı Windows olayları.
-  - `Manual Import` (`manual_import`): Kullanıcının elle yüklediği CSV/JSON/Log dosyaları.
-  - `Synthetic Demo` (`demo`): Paketlenen sentetik test senaryoları.
-- **İzin gereksinimi:**
-  - `Application` ve `System` kanalları **normal kullanıcı** yetkisiyle canlı okunabilir.
-  - `Security` kanalı (`4624`, `4625`, `4720`, `4726`, `4732`, `4740`, `1102`) Windows güvenlik politikası gereği **Yönetici (Administrator)** PowerShell üzerinden başlatıldığında okunabilir. Normal modda uygulama çökmez; ilgili kanalda `"Requires Admin"` durumunu bildirir.
-- **Kullanım:**
-  1. Uygulamayı başlatın (`.\.venv\Scripts\streamlit.exe run app.py`).
-  2. Sol menüden **Real-Time Monitoring** sayfasını açın.
-  3. Kanal ve polling süresini seçip **Start Monitoring** (veya tek seferlik **Poll Once Now**) butonuna tıklayın.
-  4. İzlemeyi durdurmak için **Stop Monitoring** butonunu kullanın.
-
----
-
-## Gerçek Windows Event Log Dışa Aktarma ve İçe Aktarma
-
-Canlı sistemde **hiçbir güvenlik ayarı veya denetim politikası değiştirmeden**, yalnızca mevcut `Security` olay günlüklerini (`4624`, `4625`, `4720`, `4726`, `4732`, `4740`, `1102`) salt okunur olarak dışa aktarabilirsiniz:
-
-1. PowerShell'i **Yönetici olarak** açın (Windows Security günlüğünü okumak için gereklidir).
-2. Aşağıdaki tek komutu çalıştırıp CSV dosyasını Masaüstüne kaydedin:
+To test manual import without changing any Windows audit policy or security settings, run this read-only command in an **Administrator PowerShell** window:
 
 ```powershell
 Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625,4720,4726,4732,4740,1102} -MaxEvents 500 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, ProviderName, LevelDisplayName, MachineName, Message | Export-Csv -Path "$env:USERPROFILE\Desktop\windows_security_export.csv" -NoTypeInformation -Encoding UTF8
 ```
 
-*(JSON olarak dışa aktarmak isterseniz `Export-Csv ...` yerine `ConvertTo-Json -Depth 3 | Out-File "$env:USERPROFILE\Desktop\windows_security_export.json" -Encoding UTF8` kullanabilirsiniz.)*
+To export as JSON instead, replace `Export-Csv ...` with:
 
-3. Uygulamada **Log Explorer → Import Log Files** bölümünden `windows_security_export.csv` (veya `.json`) dosyasını yükleyin.
-4. Elle yüklenen kayıtlar otomatik olarak `origin = manual_import`, canlı Windows collector kayıtları `origin = windows_live`, sentetik demo kayıtları ise `origin = demo` etiketiyle ayrılır; **Origin** filtresinden birbirinden ayırabilirsiniz.
+```powershell
+ConvertTo-Json -Depth 3 | Out-File "$env:USERPROFILE\Desktop\windows_security_export.json" -Encoding UTF8
+```
 
-> **Gizlilik Uyarısı:** Gerçek Windows olay kayıtlarınızı GitHub'a yüklemeyin (`*.evtx` ve `windows_security_export.*` dosyaları `.gitignore` ile hariç tutulmuştur).
+Upload the exported file in **Log Explorer -> Import Log Files**. It is tagged automatically as `origin = manual_import`.
+
+> **Privacy Note:** Never commit real Windows exports or local SQLite databases. `*.db*`, `data/runtime/`, `exports/`, `*.evtx`, and `windows_security_export.*` are excluded in `.gitignore`.
 
 ---
 
-## Güvenlik Tasarımı
+## Security Design
 
-- **SQL Injection Koruması:** Tüm SQLite sorgularında `?` parametreli sorgular kullanılır.
-- **Dosya Yükleme Doğrulaması:** Yalnızca `.csv`, `.json`, `.jsonl`, `.log`, `.txt` uzantılı, en fazla 10 MB boyutunda düz metin dosyaları kabul edilir; binary içerik (`\x00`) reddedilir.
-- **XSS Koruması:** Özel HTML kartlarına yerleştirilen tüm log/analist verileri `html.escape` ile temizlenir.
-- **CSV Injection Koruması:** `=`, `+`, `-`, `@`, `\t`, `\r` ile başlayan hücreler dışa aktarımda `'` ile etkisizleştirilir.
-- **Hassas Veri Redaksiyonu:** Log mesajlarındaki `password=...`, `token=...`, `secret=...` benzeri kalıplar saklanmadan önce `[REDACTED]` olarak maskelenir.
-- **Localhost İzolasyonu:** `.streamlit/config.toml` ile yalnızca `127.0.0.1` adresine bağlanır ve XSRF koruması etkindir.
+- **Parameterized SQL:** All SQLite queries use `?` parameter binding; dynamic column selectors enforce a strict allowlist.
+- **Upload Validation:** Restricts uploads to `.csv`, `.json`, `.jsonl`, `.log`, and `.txt` up to 10 MB, rejects binary content (`\x00`), and strips directory traversal characters from filenames.
+- **XSS Mitigation:** Untrusted log and analyst text is escaped with `html.escape()` before rendering in HTML cards.
+- **CSV Injection Protection (CWE-1236):** Neutralizes cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` (including leading-space variants) by prefixing `'`.
+- **Credential Redaction:** Masks common secret patterns (`password`, `passwd`, `pwd`, `secret`, `api_key`, `token`, `bearer`, including quoted values with spaces) as `[REDACTED]` prior to storage.
+- **Localhost Isolation:** `.streamlit/config.toml` binds strictly to `127.0.0.1` with XSRF protection and restricted CORS origins.
+- **Concurrent DB Safety:** SQLite uses `WAL` mode, `PRAGMA busy_timeout = 5000`, and a `threading.RLock()` to coordinate the background collector thread and Streamlit UI.
+
+---
+
+## Known Limitations
+
+- Single-user local tool; does not implement user authentication or RBAC.
+- Real-time monitoring uses controlled polling (`5–60` seconds) via `powershell.exe` rather than push event subscriptions.
+- When new live events arrive, the detection engine scans the stored SQLite log history; very large databases (hundreds of thousands of rows) would benefit from windowed queries.
+- PDF reports use `fpdf2`'s built-in Latin-1 (`Helvetica`) font, transliterating unsupported Unicode characters.
+- No audio or desktop toast notifications are implemented for new alerts (alerts update visually in the dashboard).
+- Streamlit `1.69.0` emits non-fatal deprecation warnings for `use_container_width`.
